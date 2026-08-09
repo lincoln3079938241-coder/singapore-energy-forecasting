@@ -1,0 +1,36 @@
+{
+  "train_period": {
+    "start": "2005-01-01",
+    "end": "2022-06-01",
+    "months": 210
+  },
+  "test_period": {
+    "start": "2022-07-01",
+    "end": "2024-06-01",
+    "months": 24
+  },
+  "evaluation_horizon_months": 24,
+  "future_scenario_horizon_months": 12,
+  "split_method": "single chronological holdout; no random train/test split",
+  "baseline": "Seasonal Naive using the corresponding month from the final 12 training months",
+  "best_model": "Holt-Winters",
+  "best_metrics": {
+    "model": "Holt-Winters",
+    "mae_mw": 107.76608764795337,
+    "rmse_mw": 131.5633310837125,
+    "mape_pct": 1.3990884512992579
+  },
+  "baseline_metrics": {
+    "model": "Seasonal Naive",
+    "mae_mw": 187.54166666666666,
+    "rmse_mw": 222.44016049265923,
+    "mape_pct": 2.430382014359081
+  },
+  "rmse_reduction_vs_baseline_pct": 40.85450631202262,
+  "mae_reduction_vs_baseline_pct": 42.53752269382623,
+  "mape_zero_denominator_months": 0,
+  "minimum_test_demand_mw": 7268.0,
+  "lag_or_rolling_features": "none",
+  "calendar_features": "month-of-year sine/cosine in the linear benchmark; derived from dates only",
+  "future_leakage_check": "all three models fit only the training period before forecasting the 24-month holdout"
+}

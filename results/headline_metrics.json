@@ -1,0 +1,48 @@
+{
+  "dataset": {
+    "source_file": "SES_2024_tidy.xlsx.coredownload.xlsx",
+    "peak_demand_rows": 234,
+    "peak_demand_start": "2005-01-01",
+    "peak_demand_end": "2024-06-01",
+    "workbook_sheet_count": 34
+  },
+  "forecast": {
+    "holdout_months": 24,
+    "best_model": "Holt-Winters",
+    "best_metrics": {
+      "model": "Holt-Winters",
+      "mae_mw": 107.76608764795337,
+      "rmse_mw": 131.5633310837125,
+      "mape_pct": 1.3990884512992579
+    },
+    "train_period": {
+      "start": "2005-01-01",
+      "end": "2022-06-01",
+      "months": 210
+    },
+    "test_period": {
+      "start": "2022-07-01",
+      "end": "2024-06-01",
+      "months": 24
+    },
+    "evaluation_horizon_months": 24,
+    "future_scenario_horizon_months": 12,
+    "baseline": "Seasonal Naive",
+    "baseline_metrics": {
+      "model": "Seasonal Naive",
+      "mae_mw": 187.54166666666666,
+      "rmse_mw": 222.44016049265923,
+      "mape_pct": 2.430382014359081
+    },
+    "rmse_reduction_vs_baseline_pct": 40.85450631202262,
+    "models_compared": 3
+  },
+  "latest_observed_peak_mw": 7920.0,
+  "latest_sector_year": 2024,
+  "tariff_peak_demand_correlation": 0.4317372957995357,
+  "limitations": [
+    "Forecast evaluation uses one 24-month holdout window.",
+    "The model is univariate and does not claim causal effects from tariff or solar capacity.",
+    "Forecasts are analytical scenarios, not official EMA projections."
+  ]
+}

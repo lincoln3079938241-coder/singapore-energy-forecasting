@@ -1,0 +1,35 @@
+{
+  "slug": "singapore-energy-forecasting",
+  "title": "Singapore Energy Forecasting",
+  "rank": 2,
+  "score": 84,
+  "score_breakdown": {
+    "business_value": 16,
+    "technical_depth": 15,
+    "data_analysis_depth": 17,
+    "visualization": 9,
+    "engineering_quality": 9,
+    "interview_explainability": 10,
+    "portfolio_differentiation": 8
+  },
+  "status": "ready",
+  "roles": [
+    "Data Analyst",
+    "Business Analyst",
+    "Operations Analytics",
+    "Data Product"
+  ],
+  "headline_metrics": {
+    "monthly_observations": 234,
+    "train_months": 210,
+    "test_months": 24,
+    "best_model": "Holt-Winters",
+    "mae_mw": 107.766087648,
+    "rmse_mw": 131.563331084,
+    "mape_pct": 1.3990884513,
+    "rmse_reduction_vs_seasonal_naive_pct": 40.854506312
+  },
+  "data_included": false,
+  "license": "MIT for code; official source data excluded",
+  "last_verified": "2026-08-09"
+}
