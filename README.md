@@ -32,6 +32,18 @@ No random split is used. No lag or rolling features are used. The calendar terms
 
 Holt-Winters reduces holdout RMSE by **40.85% relative to Seasonal Naive**. This is a model-comparison result on one historical window, not realized operational savings. MAPE is not distorted by near-zero denominators: the minimum test demand is 7,268 MW and zero denominators are 0.
 
+### Error by forecast horizon
+
+The published rows reproduce the aggregate metrics. Holt-Winters' RMSE advantage is uneven within the same origin:
+
+| Forecast months | Seasonal Naive RMSE | Holt-Winters RMSE | Relative reduction |
+|---|---:|---:|---:|
+| 1–6 | 234.6 MW | 120.5 MW | 48.7% |
+| 7–12 | 115.7 MW | 112.7 MW | 2.6% |
+| 13–24 | 254.5 MW | 145.0 MW | 43.0% |
+
+Run `python src/audit_holdout.py` to verify the 24 consecutive held-out months, recompute MAE, RMSE, and MAPE for all models, and regenerate the [horizon comparison](results/forecast_horizon_audit.csv). Add `--results-dir PATH/TO/RERUN/results` to check a new pipeline output. The audit uses only exported forecasts and the Python standard library.
+
 ## Architecture
 
 ```mermaid
