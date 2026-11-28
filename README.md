@@ -2,12 +2,12 @@
 
 **Business problem:** establish an auditable monthly peak-demand planning benchmark.  
 **Data:** 234 monthly observations from Singapore Energy Statistics, January 2005–June 2024.  
-**Validation:** train **2005-01 to 2022-06**; test **2022-07 to 2024-06**; 24-month chronological horizon.  
-**Result:** Holt-Winters reached **107.8 MW MAE**, **131.6 MW RMSE**, and **1.40% MAPE**, versus Seasonal Naive RMSE **222.4 MW**.
+**Archived validation:** train **2005-01 to 2022-06**; test **2022-07 to 2024-06**; 24-month chronological horizon.  
+**Archived result:** Holt-Winters reached **107.8 MW MAE**, **131.6 MW RMSE**, and **1.40% MAPE**, versus Seasonal Naive RMSE **222.4 MW**.
 
 ![Twenty-four-month holdout](figures/02_forecast_vs_actual.png)
 
-## Forecast contract
+## Archived single-origin forecast
 
 | Item | Definition |
 |---|---|
@@ -22,7 +22,7 @@
 
 No random split is used. No lag or rolling features are used. The calendar terms in the linear benchmark come only from each month’s date. Every model fits the 210 training months before forecasting the held-out 24 months.
 
-## Results
+## Archived results
 
 | Model | MAE (MW) | RMSE (MW) | MAPE |
 |---|---:|---:|---:|
@@ -44,13 +44,13 @@ The published rows reproduce the aggregate metrics. Holt-Winters' RMSE advantage
 
 Run `python src/audit_holdout.py` to verify the 24 consecutive held-out months, recompute MAE, RMSE, and MAPE for all models, and regenerate the [horizon comparison](results/forecast_horizon_audit.csv). Add `--results-dir PATH/TO/RERUN/results` to check a new pipeline output. The audit uses only exported forecasts and the Python standard library.
 
-## Architecture
+## Archived pipeline
 
 ```mermaid
 flowchart LR
   A["EMA SES workbook"] --> B["Schema and date checks"]
   B --> C["210-month training period"]
-  B --> D["24-month untouched holdout"]
+  B --> D["24-month comparison window"]
   C --> E["Seasonal Naive"]
   C --> F["Trend + calendar seasonality"]
   C --> G["Holt-Winters"]
@@ -67,6 +67,19 @@ python -m venv .venv
 .venv/Scripts/pip install -r requirements.txt
 .venv/Scripts/python src/pipeline.py --workbook "PATH/TO/SES_TIDY.xlsx" --output-dir .
 ```
+
+## Rolling-origin model selection
+
+The rolling-origin runner fixes the final window at July 2022 to June 2024. It builds expanding training folds every 12 months with at least 60 months of training and the full 24 forecast months ending by June 2022. It reports cumulative 6-, 12-, and 24-month errors. The lowest pooled 24-month development RMSE determines the model, with candidate order resolving exact ties. The selected model and Seasonal Naive are then fitted on all pre-July-2022 data and scored on the final window.
+
+```bash
+python -m src.rolling_origin --workbook "PATH/TO/SES_TIDY.xlsx" --output-dir rerun/rolling-origin
+python -m unittest discover -s tests
+```
+
+The destination must be a new directory. The runner also accepts `--monthly-csv` with `date` and `peak_system_demand_mw` columns. Month-start dates must be unique and consecutive through June 2024. The output contains per-origin scores, pooled development scores, final predictions and scores, and the input SHA-256. The synthetic regression changes every final target and verifies that the earlier scores, selected model, and final predictions stay identical. Only the final errors change.
+
+The exact January 2005–June 2024 workbook has not been independently verified from the available official downloads. The rolling protocol was tested on synthetic data. The published real-data numbers above remain the archived single-origin benchmark and were originally compared on the same historical window.
 
 ## Limitations
 

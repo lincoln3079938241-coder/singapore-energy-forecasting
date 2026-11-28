@@ -11,9 +11,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error
-from statsmodels.tsa.holtwinters import ExponentialSmoothing
+if __package__:
+    from .forecast_models import evaluate, predict_models, read_peak_workbook
+else:
+    from forecast_models import evaluate, predict_models, read_peak_workbook
 
 
 COLORS = ["#0B6E4F", "#2D9CDB", "#F2C94C", "#EB5757", "#6C5CE7", "#56CCF2"]
@@ -33,21 +34,6 @@ def savefig(path: Path) -> None:
     plt.close()
 
 
-def regression_features(dates: pd.Series, origin: pd.Timestamp) -> np.ndarray:
-    months = ((dates.dt.year - origin.year) * 12 + dates.dt.month - origin.month).to_numpy()
-    angle = 2 * np.pi * dates.dt.month.to_numpy() / 12
-    return np.column_stack([months, np.sin(angle), np.cos(angle)])
-
-
-def evaluate(y_true: np.ndarray, pred: np.ndarray) -> dict[str, float]:
-    denom = np.where(np.abs(y_true) < 1e-9, np.nan, np.abs(y_true))
-    return {
-        "mae_mw": float(mean_absolute_error(y_true, pred)),
-        "rmse_mw": float(np.sqrt(mean_squared_error(y_true, pred))),
-        "mape_pct": float(np.nanmean(np.abs((y_true - pred) / denom)) * 100),
-    }
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Singapore peak electricity demand analytics")
     parser.add_argument("--workbook", required=True, help="Path to SES_2024_tidy.xlsx")
@@ -59,40 +45,12 @@ def main() -> None:
     figures, results = ensure_dirs(output_dir)
     plt.style.use("seaborn-v0_8-whitegrid")
 
-    peak = pd.read_excel(workbook, sheet_name="T2.3")
-    peak.columns = [str(c).strip().lower() for c in peak.columns]
-    peak = peak.rename(columns={"mth": "month"})
-    peak["peak_system_demand_mw"] = pd.to_numeric(peak["peak_system_demand_mw"], errors="coerce")
-    peak = peak.dropna(subset=["year", "month", "peak_system_demand_mw"]).copy()
-    peak["year"] = peak["year"].astype(int)
-    peak["month"] = peak["month"].astype(int)
-    peak["date"] = pd.to_datetime(dict(year=peak["year"], month=peak["month"], day=1))
-    peak = peak.sort_values("date").drop_duplicates("date").reset_index(drop=True)
+    peak = read_peak_workbook(workbook).drop_duplicates("date").reset_index(drop=True)
 
     test_months = 24
     train, test = peak.iloc[:-test_months].copy(), peak.iloc[-test_months:].copy()
-    y_train = train["peak_system_demand_mw"].to_numpy(float)
     y_test = test["peak_system_demand_mw"].to_numpy(float)
-
-    seasonal_naive = np.resize(y_train[-12:], test_months)
-    origin = peak["date"].min()
-    reg = LinearRegression().fit(regression_features(train["date"], origin), y_train)
-    trend_seasonal = reg.predict(regression_features(test["date"], origin))
-    hw = ExponentialSmoothing(
-        y_train,
-        trend="add",
-        damped_trend=True,
-        seasonal="add",
-        seasonal_periods=12,
-        initialization_method="estimated",
-    ).fit(optimized=True)
-    holt_winters = np.asarray(hw.forecast(test_months))
-
-    predictions = {
-        "Seasonal Naive": seasonal_naive,
-        "Trend + Fourier": trend_seasonal,
-        "Holt-Winters": holt_winters,
-    }
+    predictions = predict_models(train, test["date"])
     metric_rows = []
     for name, pred in predictions.items():
         metric_rows.append({"model": name, **evaluate(y_test, pred)})
@@ -137,21 +95,7 @@ def main() -> None:
     forecast_frame.to_csv(results / "holdout_predictions.csv", index=False)
 
     future_dates = pd.date_range(peak["date"].max() + pd.offsets.MonthBegin(1), periods=12, freq="MS")
-    if best_model == "Seasonal Naive":
-        future_pred = peak["peak_system_demand_mw"].tail(12).to_numpy(float)
-    elif best_model == "Trend + Fourier":
-        reg_full = LinearRegression().fit(regression_features(peak["date"], origin), peak["peak_system_demand_mw"])
-        future_pred = reg_full.predict(regression_features(pd.Series(future_dates), origin))
-    else:
-        hw_full = ExponentialSmoothing(
-            peak["peak_system_demand_mw"].to_numpy(float),
-            trend="add",
-            damped_trend=True,
-            seasonal="add",
-            seasonal_periods=12,
-            initialization_method="estimated",
-        ).fit(optimized=True)
-        future_pred = np.asarray(hw_full.forecast(12))
+    future_pred = predict_models(peak, pd.Series(future_dates), (best_model,))[best_model]
     future = pd.DataFrame({"date": future_dates, "forecast_peak_demand_mw": future_pred})
     future.to_csv(results / "future_12_month_forecast.csv", index=False)
 
